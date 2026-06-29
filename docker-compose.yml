@@ -1,0 +1,102 @@
+# =============================================================================
+# IPTV Web Player — Orchestration RPi 4 (ARM64) / dev (AMD64)
+# 2 services : backend (FastAPI) + frontend (nginx SPA + reverse proxy)
+# Volume persistant pour SQLite. Réseau interne privé.
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Backend — API FastAPI + proxy HLS/VOD + FFmpeg
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: bmad-backend:latest
+    container_name: iptv-backend
+    restart: unless-stopped
+
+    # Variables d'env injectées depuis .env (jamais commitées)
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - DATABASE_PATH=/app/data/iptv.db
+      - SESSION_TTL_HOURS=${SESSION_TTL_HOURS:-24}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - FFMPEG_PATH=/usr/bin/ffmpeg
+      - MAX_CONCURRENT_STREAMS=${MAX_CONCURRENT_STREAMS:-3}
+
+    # Volume persistant : la base SQLite survit aux redéploiements
+    volumes:
+      - ./data:/app/data
+
+    # PAS de ports exposés vers l'hôte : seul le frontend parle au backend
+    # via le réseau interne (sécurité — backend non accessible directement)
+    expose:
+      - "8000"
+
+    networks:
+      - iptv-net
+
+    # Limites ressources — protège le RPi 4 (2GB) contre l'OOM
+    deploy:
+      resources:
+        limits:
+          memory: 1200M       # garde de la marge pour nginx + OS
+        reservations:
+          memory: 256M
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s       # laisse le temps à init_db + uvicorn
+
+  # ---------------------------------------------------------------------------
+  # Frontend — nginx : sert le SPA React + proxifie /api/ → backend
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: bmad-frontend:latest
+    container_name: iptv-frontend
+    restart: unless-stopped
+
+    # Seul point d'entrée exposé sur le réseau local / VPN
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+    # Attend que le backend soit SAIN avant de démarrer (évite les 502)
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - iptv-net
+
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+# -----------------------------------------------------------------------------
+# Réseau interne privé — isolation backend/frontend
+# -----------------------------------------------------------------------------
+networks:
+  iptv-net:
+    driver: bridge
+
+# -----------------------------------------------------------------------------
+# Note volumes : on utilise un bind-mount ./data (et non un volume nommé)
+# → la base SQLite est visible/sauvegardable directement depuis l'hôte RPi.
+# -----------------------------------------------------------------------------

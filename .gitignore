@@ -1,0 +1,25 @@
+# --- Secrets (NE JAMAIS COMMITER) ---
+.env
+
+# --- Base de données & données persistantes ---
+data/
+*.db
+*.db-journal
+*.db-wal
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Node / Frontend ---
+node_modules/
+frontend/dist/
+npm-debug.log*
+
+# --- OS / IDE ---
+.DS_Store
+.vscode/
+.idea/
+*.log

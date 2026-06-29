@@ -1,0 +1,51 @@
+# =============================================================================
+# IPTV Web Player — Backend Dependencies
+# Cible : Python 3.11 / ARM64 (Raspberry Pi 4) + AMD64
+# Versions épinglées pour reproductibilité. Toutes ont des wheels ARM64
+# (pas de compilation lourde sur RPi).
+# =============================================================================
+
+# --- Framework web async ---
+fastapi==0.115.6
+uvicorn[standard]==0.34.0          # inclut uvloop + httptools (perf async)
+
+# --- HTTP client async (proxy Xtream / HLS / VOD) ---
+httpx==0.28.1
+
+# --- Configuration typée ---
+pydantic==2.10.4
+pydantic-settings==2.7.1
+
+# --- Sécurité : hash PIN (bcrypt) + JWT ---
+bcrypt==4.2.1
+PyJWT==2.10.1
+
+# --- Chiffrement AES-256 des credentials Xtream (Fernet) ---
+cryptography==44.0.0
+
+# --- Monitoring CPU (alerte charge / transcodage RPi) ---
+psutil==6.1.1
+
+# --- Multipart (formulaires / upload éventuel) ---
+python-multipart==0.0.20
+# --- Core ASGI ---
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+
+# --- Validation / config ---
+pydantic==2.7.4
+pydantic-settings==2.3.4
+
+# --- HTTP client (proxy Xtream/HLS/VOD) ---
+httpx==0.27.0
+
+# --- Sécurité (PIN bcrypt + chiffrement credentials Fernet) ---
+bcrypt==4.1.3
+cryptography==42.0.8
+PyJWT==2.8.0
+
+# --- Monitoring CPU (transcodage RPi) ---
+psutil==5.9.8
+
+# Note: sqlite3 = stdlib (pas de dépendance)
+# Note: ffmpeg = installé via apt (pas pip)
